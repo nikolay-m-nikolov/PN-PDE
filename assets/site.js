@@ -116,8 +116,9 @@ function note(n){if(!n)return;let f=$('.fnp');if(!f){f=document.createElement('d
 /* ---- формули: MathJax, когато наближат екрана; без него остава MathML ---- */
 let ready=null;function mj(){return ready||(ready=new Promise(r=>{const t=()=>window.MathJax&&MathJax.startup&&MathJax.startup.promise?MathJax.startup.promise.then(()=>{hook();r(true)}):setTimeout(t,60);t()}))}
 let chain=Promise.resolve();const done=new WeakSet();
-function tex(els){const e=els.filter(x=>x&&!done.has(x)&&x.querySelector('math'));e.forEach(x=>done.add(x));if(!e.length)return chain;return chain=chain.then(mj).then(()=>MathJax.typesetPromise(e)).then(()=>e.forEach(fit)).catch(()=>{})}
-const BL='p,.eq,h2,h3,h4,figcaption,td,.bi,.note>div,.tm,.res,.ls>li>.li',blocks=[];function reg(r){const n=$$(BL,r).filter(x=>x.querySelector('math')&&!x.parentElement.closest(BL));blocks.push(...n);if(io)n.forEach(b=>io.observe(b));else tex(n)}
+const raw=x=>$$('math',x).some(m=>!m.closest('mjx-assistive-mml')),RG=new WeakSet();
+function tex(els){const e=[...new Set(els)].filter(x=>x&&!done.has(x)&&x.querySelector('math'));e.forEach(x=>done.add(x));if(!e.length)return chain;return chain=chain.then(mj).then(()=>MathJax.typesetPromise(e)).then(()=>e.forEach(fit)).catch(async()=>{for(const x of e)try{if(raw(x)){MathJax.typesetClear();await MathJax.typesetPromise([x])}fit(x)}catch(_){}})}
+const BL='p,.eq,h2,h3,h4,figcaption,td,.bi,.note>div,.tm,.res,.ls>li>.li',blocks=[];function reg(r){const n=$$(BL,r).filter(x=>x.querySelector('math')&&!x.parentElement.closest(BL)&&!RG.has(x)&&RG.add(x));blocks.push(...n);if(io)n.forEach(b=>io.observe(b));else tex(n)}
 let io=null;if('IntersectionObserver'in window){let q=[],w=0;io=new IntersectionObserver(es=>{es.forEach(x=>{if(x.isIntersecting){io.unobserve(x.target);q.push(x.target)}});if(q.length&&!w){w=1;setTimeout(()=>{const a=q.splice(0);w=0;for(let i=0;i<a.length;i+=8)tex(a.slice(i,i+8))},20)}},{rootMargin:'1100px 0px'})}$$('.card').forEach(reg);
 function lazy(){if(io)blocks.forEach(b=>{if(!done.has(b)){io.unobserve(b);io.observe(b)}})}
 /* ---- пренасяне, както в LaTeX: в текста – след знак за отношение или действие, в изведените формули – преди него ---- */
